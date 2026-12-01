@@ -87,18 +87,67 @@ function withTimeout(ms) {
   return { controller, done: () => clearTimeout(timer) };
 }
 
+function parseHost(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return { origin: 'http://127.0.0.1', port: null };
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : 'http://' + value;
+  try {
+    const url = new URL(withScheme);
+    const port = url.port ? Number(url.port) : null;
+    return { origin: url.protocol + '//' + url.hostname, port };
+  } catch {
+    return { origin: 'http://127.0.0.1', port: null };
+  }
+}
+
 class OpenCodeClient {
   constructor(options = {}) {
     this.timeoutMs = options.timeoutMs || 2500;
+    this.origin = null;
+    this.forcedPort = null;
+    this.passwordOverride = null;
     this.base = null;
     this.port = null;
     this.password = null;
     this.config = null;
     this.lastDiscovery = 0;
     this.lastError = null;
+    this.configure(options);
+  }
+
+  // Applies user settings. Returns true when the endpoint changed and any
+  // cached discovery state was dropped.
+  configure(options = {}) {
+    const host = parseHost(options.host);
+    const port =
+      Number.isInteger(Number(options.port)) && Number(options.port) > 0
+        ? Number(options.port)
+        : host.port;
+    const password =
+      typeof options.password === 'string' && options.password.length > 0
+        ? options.password
+        : null;
+
+    if (this.origin === host.origin && this.forcedPort === port && this.passwordOverride === password) {
+      return false;
+    }
+
+    this.origin = host.origin;
+    this.forcedPort = port;
+    this.passwordOverride = password;
+    if (password) this.password = password;
+    this.base = null;
+    this.port = null;
+    this.lastDiscovery = 0;
+    this.lastError = null;
+    return true;
   }
 
   loadCredentials() {
+    if (this.passwordOverride) {
+      this.password = this.passwordOverride;
+      return true;
+    }
     const cfg = readServiceConfig();
     if (cfg) {
       this.config = cfg;
@@ -147,19 +196,24 @@ class OpenCodeClient {
     if (this.base && now - this.lastDiscovery < 5000) return true;
 
     const candidates = [];
-    if (process.env.OPENCODE_PORT) candidates.push(Number(process.env.OPENCODE_PORT));
-    if (process.env.OPENCODE_URL) {
-      const m = String(process.env.OPENCODE_URL).match(/:(\d+)/);
-      if (m) candidates.push(Number(m[1]));
+    if (this.forcedPort) {
+      candidates.push(this.forcedPort);
+    } else {
+      if (process.env.OPENCODE_PORT) candidates.push(Number(process.env.OPENCODE_PORT));
+      if (process.env.OPENCODE_URL) {
+        const m = String(process.env.OPENCODE_URL).match(/:(\d+)/);
+        if (m) candidates.push(Number(m[1]));
+      }
+      const fromLogs = discoverPortFromLogs();
+      if (fromLogs) candidates.push(fromLogs);
+      const fromNetstat = discoverPortFromNetstat();
+      if (fromNetstat) candidates.push(fromNetstat);
     }
-    const fromLogs = discoverPortFromLogs();
-    if (fromLogs) candidates.push(fromLogs);
-    const fromNetstat = discoverPortFromNetstat();
-    if (fromNetstat) candidates.push(fromNetstat);
 
+    const origin = this.origin || 'http://127.0.0.1';
     const unique = [...new Set(candidates.filter((p) => Number.isInteger(p) && p > 0))];
     for (const port of unique) {
-      const base = 'http://127.0.0.1:' + port;
+      const base = origin + ':' + port;
       try {
         const { controller, done } = withTimeout(1500);
         const res = await fetch(base + '/api/info', {
@@ -167,7 +221,7 @@ class OpenCodeClient {
           signal: controller.signal,
         });
         done();
-        if (res.ok) {
+        if (res.ok || res.status === 401) {
           this.port = port;
           this.base = base;
           this.lastDiscovery = now;
@@ -178,6 +232,9 @@ class OpenCodeClient {
     }
     this.lastDiscovery = now;
     this.base = null;
+    this.lastError = this.forcedPort
+      ? 'OpenCode server not reachable at ' + origin + ':' + this.forcedPort
+      : 'OpenCode server not found';
     return false;
   }
 

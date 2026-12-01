@@ -37,23 +37,33 @@ Manual install: extract the archive into
 - Reads the OpenCode desktop server address from the same places as the official
   app: `~/.config/opencode/service.json`, the newest
   `ai.opencode.desktop/logs/*/main.log`, with an optional `OPENCODE_PORT` override.
+  The service address, port and password can also be set in the property inspector.
 - Subscribes to `GET /api/event?types=session.status` for immediate state changes.
 - Uses `/api/session/active`, `/api/session/{id}`,
   `/api/permission/request` and `/api/form` to compute the state.
 - A safety poll runs every 5 seconds; the busy timer is rendered locally once per
   second, not polled from the server.
-- Pressing the key toggles/focuses OpenCode. On Windows it prefers the optional
-  `FifineDeck.Host` named pipe (`opencode.toggle`); otherwise it launches or
-  focuses the desktop app. On macOS it uses `open -a OpenCode`; on Linux it tries
-  `wmctrl -a OpenCode`.
+- Pressing the key toggles/focuses OpenCode with no extra helper process. On
+  Windows the plugin calls `user32.dll` through a short PowerShell
+  (`SetForegroundWindow` / `ShowWindow`): minimized when focused, restored and
+  focused otherwise. If no window exists it launches the desktop app. On macOS it
+  uses `open -a OpenCode`; on Linux it tries `wmctrl -a OpenCode`.
 
 ## Settings
 
-The property inspector has two options:
+The property inspector has these options:
 
 - **Press toggles OpenCode** (default on) — press the status key to toggle/focus
   OpenCode.
 - **Show timer** (default on) — show the elapsed `MM:SS` in the `WORK` state.
+- **Service address** (default empty = `127.0.0.1`) — hostname or URL of the
+  OpenCode server, for example `192.168.1.20` or `http://192.168.1.20`.
+- **Port** (default empty = auto) — server port. Set it together with a custom
+  address; when empty the plugin discovers the local port from the desktop app.
+- **Password** (default empty) — Basic-auth password for the server. Leave empty to
+  use the password from `~/.config/opencode/service.json`. Needed when the
+  configured server does not accept the local credentials; it is stored in the
+  profile settings.
 
 ## Build / package
 
@@ -75,8 +85,8 @@ cd build && zip -r ../com.elvenbless.opencodestatus.zip $ID
 Build the release zip and attach it to the GitHub release:
 
 ```sh
-gh release create v1.0.0 com.elvenbless.opencodestatus.zip \
-  --title "v1.0.0" --notes "OpenCode status for OpenDeck"
+gh release create v1.1.0 com.elvenbless.opencodestatus.zip \
+  --title "v1.1.0" --notes "OpenCode status for OpenDeck"
 ```
 
 ## Logs

@@ -16,14 +16,21 @@
 			) {
 				const actionInfo = JSON.parse(inActionInfo);
 				const settings = Object.assign(
-					{ pressToggles: true, showTimer: true },
+					{ pressToggles: true, showTimer: true, host: "", port: "", password: "" },
 					actionInfo.payload.settings || {},
 				);
 
 				const press = document.getElementById("pressToggles");
 				const timer = document.getElementById("showTimer");
+				const host = document.getElementById("host");
+				const port = document.getElementById("port");
+				const password = document.getElementById("password");
+
 				press.checked = settings.pressToggles !== false;
 				timer.checked = settings.showTimer !== false;
+				host.value = settings.host || "";
+				port.value = settings.port || "";
+				password.value = settings.password || "";
 
 				const websocket = new WebSocket("ws://127.0.0.1:" + inPort);
 				websocket.onopen = () => {
@@ -43,6 +50,9 @@
 							payload: {
 								pressToggles: press.checked,
 								showTimer: timer.checked,
+								host: host.value.trim(),
+								port: port.value.trim(),
+								password: password.value,
 							},
 						}),
 					);
@@ -61,9 +71,45 @@
 			<input id="showTimer" type="checkbox" oninput="update()" class="sdpi-item-value" />
 			<label for="showTimer"><span></span></label>
 		</div>
+		<div class="sdpi-item">
+			<div class="sdpi-item-label">Service address</div>
+			<input
+				id="host"
+				type="text"
+				class="sdpi-item-value"
+				placeholder="127.0.0.1"
+				spellcheck="false"
+				oninput="update()"
+			/>
+		</div>
+		<div class="sdpi-item">
+			<div class="sdpi-item-label">Port</div>
+			<input
+				id="port"
+				type="text"
+				inputmode="numeric"
+				class="sdpi-item-value"
+				placeholder="auto"
+				spellcheck="false"
+				oninput="update()"
+			/>
+		</div>
+		<div class="sdpi-item">
+			<div class="sdpi-item-label">Password</div>
+			<input
+				id="password"
+				type="password"
+				class="sdpi-item-value"
+				placeholder="from service.json"
+				autocomplete="off"
+				oninput="update()"
+			/>
+		</div>
 		<p style="padding: 0 0.75rem; color: #9aa4b2; font-size: 0.9em">
-			Pressing uses FifineDeck.Host on Windows when available, otherwise it launches or focuses
-			OpenCode. On Linux, focusing is best-effort via <code>wmctrl</code>.
+			Leave the address empty and the port on auto to discover the local OpenCode server. Set both
+			to point at another host, for example <code>192.168.1.20</code> and <code>4096</code>. The
+			password is only needed when the server does not accept the local
+			<code>service.json</code> credentials; it is stored in the profile settings.
 		</p>
 	</body>
 </html>

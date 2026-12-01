@@ -3,4 +3,5 @@ build/
 dist/
 *.zip
 *.log
+test/test-preview.png
 .DS_Store

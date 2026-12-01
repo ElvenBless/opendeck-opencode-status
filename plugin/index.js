@@ -11,7 +11,7 @@ const { toggleOpenCode } = require('./window');
 const LOG_FILE = path.join(os.tmpdir(), 'opendeck-opencode-status.log');
 const TRIGGER_DEBOUNCE_MS = 120;
 const SAFETY_POLL_MS = 5000;
-const DEFAULT_SETTINGS = { pressToggles: true, showTimer: true };
+const DEFAULT_SETTINGS = { pressToggles: true, showTimer: true, host: '', port: '', password: '' };
 
 function log(message) {
   try {
@@ -105,6 +105,7 @@ class OpenCodeStatusPlugin {
         this.settings.set(message.context, settings);
         this.lastSent.delete(message.context);
         log('willAppear ' + message.context);
+        this.syncClientConfig();
         this.startMonitoring();
         this.push(message.context, true);
         break;
@@ -122,7 +123,8 @@ class OpenCodeStatusPlugin {
         const settings = { ...DEFAULT_SETTINGS, ...(message.payload && message.payload.settings) };
         this.settings.set(message.context, settings);
         this.lastSent.delete(message.context);
-        log('settings ' + message.context + ' ' + JSON.stringify(settings));
+        log('settings ' + message.context + ' ' + JSON.stringify({ ...settings, password: settings.password ? '***' : '' }));
+        this.syncClientConfig();
         this.push(message.context, true);
         break;
       }
@@ -215,6 +217,32 @@ class OpenCodeStatusPlugin {
     this.refreshNow();
   }
 
+  syncClientConfig() {
+    const merged = { host: '', port: '', password: '' };
+    for (const context of this.contexts.keys()) {
+      const settings = this.settings.get(context) || {};
+      if (!merged.host && settings.host) merged.host = String(settings.host);
+      if (!merged.port && settings.port) merged.port = String(settings.port);
+      if (!merged.password && settings.password) merged.password = String(settings.password);
+    }
+    if (!this.client.configure(merged)) return;
+
+    this.lastSent.clear();
+    log(
+      'endpoint ' +
+        this.client.origin +
+        (this.client.forcedPort ? ':' + this.client.forcedPort : ' (auto port)'),
+    );
+
+    if (!this.monitoring) return;
+    if (this.eventAbort) {
+      this.eventAbort.abort();
+      this.eventAbort = null;
+    }
+    void this.refreshNow();
+    this.startEvents();
+  }
+
   startMonitoring() {
     if (this.monitoring) return;
     this.monitoring = true;
@@ -269,12 +297,13 @@ class OpenCodeStatusPlugin {
 
   startEvents() {
     if (this.eventAbort) return;
-    this.eventAbort = new AbortController();
-    void this.eventLoop('session.status');
+    const controller = new AbortController();
+    this.eventAbort = controller;
+    void this.eventLoop('session.status', controller);
   }
 
-  async eventLoop(type) {
-    while (this.monitoring && this.eventAbort && !this.eventAbort.signal.aborted) {
+  async eventLoop(type, controller) {
+    while (this.monitoring && this.eventAbort === controller && !controller.signal.aborted) {
       try {
         await this.client.subscribe(
           type,
@@ -282,15 +311,15 @@ class OpenCodeStatusPlugin {
             if (!event || event.type === 'server.connected') return;
             this.scheduleRefresh();
           },
-          this.eventAbort.signal,
+          controller.signal,
         );
       } catch (error) {
-        if (!this.eventAbort || this.eventAbort.signal.aborted) break;
+        if (this.eventAbort !== controller || controller.signal.aborted) break;
         log('event stream ' + type + ' error: ' + (error && error.message ? error.message : error));
         this.client.invalidate();
       }
 
-      if (!this.monitoring || !this.eventAbort || this.eventAbort.signal.aborted) break;
+      if (this.eventAbort !== controller || controller.signal.aborted) break;
       await new Promise((resolve) => setTimeout(resolve, 2000));
     }
   }
