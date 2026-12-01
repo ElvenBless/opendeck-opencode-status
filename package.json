@@ -1,0 +1,10 @@
+{
+  "name": "opendeck-opencode-status",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shows OpenCode work status on an OpenDeck key",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

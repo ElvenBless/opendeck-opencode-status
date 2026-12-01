@@ -1,0 +1,34 @@
+{
+	"Name": "OpenCode Status",
+	"Description": "Shows OpenCode work status on a key",
+	"Author": "ElvenBless",
+	"Version": "1.0.0",
+	"Category": "OpenCode",
+	"Icon": "assets/plugin-icon",
+	"CategoryIcon": "assets/category-icon",
+	"OS": [
+		{ "Platform": "windows", "MinimumVersion": "10" },
+		{ "Platform": "mac", "MinimumVersion": "11" },
+		{ "Platform": "linux" }
+	],
+	"CodePath": "plugin/index.js",
+	"CodePathWin": "plugin/index.js",
+	"CodePathMac": "plugin/index.js",
+	"CodePathLin": "plugin/index.js",
+	"Nodejs": { "Version": "20" },
+	"PropertyInspectorPath": "pi.html",
+	"SDKVersion": 2,
+	"Software": { "MinimumVersion": "2.5.0" },
+	"Actions": [
+		{
+			"UUID": "com.elvenbless.opencodestatus.status",
+			"Name": "Status",
+			"Icon": "assets/action-icon",
+			"Tooltip": "Shows whether OpenCode is working, idle, waiting for input, or offline",
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [{ "Image": "assets/key-idle", "ShowTitle": false }]
+		}
+	]
+}

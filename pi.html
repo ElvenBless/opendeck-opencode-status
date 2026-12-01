@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>OpenCode Status</title>
+		<link rel="stylesheet" href="sdpi.css" />
+		<script>
+			let update = () => {};
+
+			function connectElgatoStreamDeckSocket(
+				inPort,
+				inPropertyInspectorUUID,
+				inRegisterEvent,
+				inInfo,
+				inActionInfo,
+			) {
+				const actionInfo = JSON.parse(inActionInfo);
+				const settings = Object.assign(
+					{ pressToggles: true, showTimer: true },
+					actionInfo.payload.settings || {},
+				);
+
+				const press = document.getElementById("pressToggles");
+				const timer = document.getElementById("showTimer");
+				press.checked = settings.pressToggles !== false;
+				timer.checked = settings.showTimer !== false;
+
+				const websocket = new WebSocket("ws://127.0.0.1:" + inPort);
+				websocket.onopen = () => {
+					websocket.send(
+						JSON.stringify({
+							event: inRegisterEvent,
+							uuid: inPropertyInspectorUUID,
+						}),
+					);
+				};
+
+				update = () => {
+					websocket.send(
+						JSON.stringify({
+							event: "setSettings",
+							context: actionInfo.context,
+							payload: {
+								pressToggles: press.checked,
+								showTimer: timer.checked,
+							},
+						}),
+					);
+				};
+			}
+		</script>
+	</head>
+	<body>
+		<div class="sdpi-item">
+			<div class="sdpi-item-label">Press toggles OpenCode</div>
+			<input id="pressToggles" type="checkbox" oninput="update()" class="sdpi-item-value" />
+			<label for="pressToggles"><span></span></label>
+		</div>
+		<div class="sdpi-item">
+			<div class="sdpi-item-label">Show timer</div>
+			<input id="showTimer" type="checkbox" oninput="update()" class="sdpi-item-value" />
+			<label for="showTimer"><span></span></label>
+		</div>
+		<p style="padding: 0 0.75rem; color: #9aa4b2; font-size: 0.9em">
+			Pressing uses FifineDeck.Host on Windows when available, otherwise it launches or focuses
+			OpenCode. On Linux, focusing is best-effort via <code>wmctrl</code>.
+		</p>
+	</body>
+</html>
