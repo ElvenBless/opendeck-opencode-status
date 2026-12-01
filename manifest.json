@@ -2,7 +2,7 @@
 	"Name": "OpenCode Status",
 	"Description": "Shows OpenCode work status on a key",
 	"Author": "ElvenBless",
-	"Version": "1.1.1",
+	"Version": "1.1.2",
 	"Category": "OpenCode",
 	"Icon": "assets/plugin-icon",
 	"CategoryIcon": "assets/category-icon",

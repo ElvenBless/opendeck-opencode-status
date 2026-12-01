@@ -98,8 +98,8 @@ cd build && zip -r ../com.elvenbless.opencodestatus.zip $ID
 Build the release zip and attach it to the GitHub release:
 
 ```sh
-gh release create v1.1.1 com.elvenbless.opencodestatus.zip \
-  --title "v1.1.1" --notes "OpenCode status for OpenDeck"
+gh release create v1.1.2 com.elvenbless.opencodestatus.zip \
+  --title "v1.1.2" --notes "OpenCode status for OpenDeck"
 ```
 
 ## Logs

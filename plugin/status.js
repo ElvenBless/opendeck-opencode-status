@@ -148,6 +148,7 @@ class OpenCodeClient {
       this.password = this.passwordOverride;
       return true;
     }
+    this.password = null;
     const cfg = readServiceConfig();
     if (cfg) {
       this.config = cfg;
@@ -180,10 +181,10 @@ class OpenCodeClient {
           },
           signal: controller.signal,
         });
-        if (!retry.ok) throw new Error('HTTP ' + retry.status);
+        if (!retry.ok) throw new Error('HTTP ' + retry.status + ' from ' + this.base);
         return await retry.json();
       }
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' from ' + this.base);
       return await res.json();
     } finally {
       done();
