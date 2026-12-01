@@ -13,7 +13,20 @@ An [OpenAction](https://openaction.amankhanna.me) / OpenDeck plugin that shows w
 
 The action is called **Status** and lives under the **OpenCode** category.
 
-![Status action](example.png)
+<table>
+	<tr>
+		<th>Idle</th>
+		<th>Working</th>
+		<th>Waiting</th>
+		<th>Offline</th>
+	</tr>
+	<tr>
+		<td><img src="assets/key-idle@2x.png" width="112" alt="Idle" /></td>
+		<td><img src="assets/key-busy@2x.png" width="112" alt="Working" /></td>
+		<td><img src="assets/key-wait@2x.png" width="112" alt="Waiting" /></td>
+		<td><img src="assets/key-offline@2x.png" width="112" alt="Offline" /></td>
+	</tr>
+</table>
 
 ## Requirements
 
